@@ -81,7 +81,8 @@ function App() {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string | undefined) => {
+    if (!id) return;
     if (!window.confirm('Are you sure you want to permanently delete this record?')) return;
     try {
       await deleteDoc(doc(db, 'recordings', id));
