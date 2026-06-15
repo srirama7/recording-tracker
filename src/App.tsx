@@ -25,6 +25,10 @@ function App() {
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
+    startTime: '',
+    endTime: '',
+    subject: '',
+    activityType: 'Lab Activity',
     problem: '',
     recorderName: '',
     outcome: ''
@@ -51,14 +55,14 @@ function App() {
     return () => unsubscribe();
   }, []);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.problem || !formData.recorderName) return;
+    if (!formData.problem || !formData.recorderName || !formData.subject || !formData.startTime || !formData.endTime) return;
 
     setIsSubmitting(true);
     try {
@@ -69,6 +73,10 @@ function App() {
       setFormData({
         date: new Date().toISOString().split('T')[0],
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
+        startTime: '',
+        endTime: '',
+        subject: '',
+        activityType: 'Lab Activity',
         problem: '',
         recorderName: '',
         outcome: ''
@@ -89,6 +97,23 @@ function App() {
     } catch (error: any) {
       console.error('Error deleting document: ', error);
       alert('Error deleting record: ' + error.message);
+    }
+  };
+
+  const getActivityTypeStyle = (type: string) => {
+    switch (type) {
+      case 'Lab Activity':
+        return 'text-cyan-400 bg-cyan-400/10 border-cyan-400/20';
+      case 'IFB':
+        return 'text-violet-400 bg-violet-400/10 border-violet-400/20';
+      case '2 Layer':
+        return 'text-fuchsia-400 bg-fuchsia-400/10 border-fuchsia-400/20';
+      case '3 Layer':
+        return 'text-pink-400 bg-pink-400/10 border-pink-400/20';
+      case 'Live Class':
+        return 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20';
+      default:
+        return 'text-slate-400 bg-slate-400/10 border-slate-400/20';
     }
   };
 
@@ -118,7 +143,9 @@ function App() {
     };
 
     addField('Date', recording.date);
-    addField('Time', recording.time);
+    addField('Time Window', recording.startTime && recording.endTime ? `${recording.startTime} - ${recording.endTime}` : recording.time);
+    addField('Activity Type', recording.activityType || 'Activity');
+    addField('Subject', recording.subject || 'N/A');
     addField('Recorded By', recording.recorderName);
     addField('Description', recording.problem);
     addField('Result/Outcome', recording.outcome);
@@ -259,6 +286,7 @@ service cloud.firestore {
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Date & Activity Type Dropdown */}
                   <div className="grid grid-cols-2 gap-5">
                     <div className="space-y-2">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Date</label>
@@ -268,22 +296,61 @@ service cloud.firestore {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Time</label>
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Activity Type</label>
+                      <div className="relative">
+                        <select 
+                          name="activityType" value={formData.activityType} onChange={handleInputChange} required 
+                          className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all text-sm text-slate-200 appearance-none cursor-pointer"
+                        >
+                          <option value="Lab Activity" className="bg-[#0f172a]">Lab Activity</option>
+                          <option value="IFB" className="bg-[#0f172a]">IFB</option>
+                          <option value="2 Layer" className="bg-[#0f172a]">2 Layer</option>
+                          <option value="3 Layer" className="bg-[#0f172a]">3 Layer</option>
+                          <option value="Live Class" className="bg-[#0f172a]">Live Class</option>
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-400">
+                          <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Starting Time & Ending Time */}
+                  <div className="grid grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Start Time</label>
                       <input 
-                        type="time" name="time" value={formData.time} onChange={handleInputChange} required 
+                        type="time" name="startTime" value={formData.startTime} onChange={handleInputChange} required 
+                        className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all text-sm text-slate-200"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">End Time</label>
+                      <input 
+                        type="time" name="endTime" value={formData.endTime} onChange={handleInputChange} required 
                         className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all text-sm text-slate-200"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Operator Name</label>
-                    <div className="relative">
-                      <User size={16} className="absolute left-4 top-3.5 text-slate-500" />
+                  {/* Subject & Operator Name */}
+                  <div className="grid grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Subject</label>
                       <input 
-                        type="text" name="recorderName" placeholder="Enter identification" value={formData.recorderName} onChange={handleInputChange} required 
-                        className="w-full bg-black/40 border border-white/10 rounded-xl pl-11 pr-4 py-3 outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all text-sm text-slate-200 placeholder:text-slate-600"
+                        type="text" name="subject" placeholder="e.g. Physics 101" value={formData.subject} onChange={handleInputChange} required 
+                        className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all text-sm text-slate-200 placeholder:text-slate-600"
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Operator Name</label>
+                      <div className="relative">
+                        <User size={16} className="absolute left-4 top-3.5 text-slate-500" />
+                        <input 
+                          type="text" name="recorderName" placeholder="Enter identification" value={formData.recorderName} onChange={handleInputChange} required 
+                          className="w-full bg-black/40 border border-white/10 rounded-xl pl-11 pr-4 py-3 outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all text-sm text-slate-200 placeholder:text-slate-600"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -365,13 +432,20 @@ service cloud.firestore {
                     >
                       <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/5 to-violet-500/5 opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300 pointer-events-none"></div>
                       
+                      <div className="mb-4">
+                        <span className={`inline-block text-[10px] font-bold px-2.5 py-1 rounded-md border ${getActivityTypeStyle(rec.activityType || 'Lab Activity')} mb-2`}>
+                          {rec.activityType || 'Lab Activity'}
+                        </span>
+                        <h3 className="text-xl font-bold text-white tracking-tight">{rec.subject || 'Untitled Subject'}</h3>
+                      </div>
+
                       <div className="relative flex flex-col md:flex-row md:items-start justify-between gap-4 mb-4">
                         <div className="flex flex-wrap items-center gap-3">
                           <div className="bg-black/40 border border-white/5 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] font-mono font-medium flex items-center gap-2">
                             <Calendar size={12} className="text-cyan-400" /> {rec.date}
                           </div>
                           <div className="bg-black/40 border border-white/5 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] font-mono font-medium flex items-center gap-2">
-                            <Clock size={12} className="text-violet-400" /> {rec.time}
+                            <Clock size={12} className="text-violet-400" /> {rec.startTime && rec.endTime ? `${rec.startTime} - ${rec.endTime}` : rec.time}
                           </div>
                         </div>
                         <div className="text-xs font-bold text-slate-300 flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-full border border-white/5">
